@@ -3,572 +3,338 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>World Clock</title>
+<title>World Clocks</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-  :root {
-    --bg: #020408;
-    --surface: rgba(255,255,255,0.03);
-    --border: rgba(255,255,255,0.08);
-    --accent1: #00d4ff;
-    --accent2: #7b2ff7;
-    --accent3: #ff6b6b;
-    --text: #e8edf5;
-    --muted: rgba(232,237,245,0.45);
-  }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Rajdhani', sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* Animated starfield background */
-  .bg-canvas {
-    position: fixed; inset: 0; z-index: 0;
-    background:
-      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,212,255,0.06) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(123,47,247,0.08) 0%, transparent 60%),
-      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,107,107,0.04) 0%, transparent 60%),
-      #020408;
-  }
-
-  .stars {
-    position: fixed; inset: 0; z-index: 0;
-    background-image:
-      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
-      radial-gradient(1px 1px at 30% 40%, rgba(255,255,255,0.4) 0%, transparent 100%),
-      radial-gradient(1px 1px at 50% 70%, rgba(255,255,255,0.5) 0%, transparent 100%),
-      radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
-      radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,0.6) 0%, transparent 100%),
-      radial-gradient(1px 1px at 25% 80%, rgba(255,255,255,0.4) 0%, transparent 100%),
-      radial-gradient(1px 1px at 60% 35%, rgba(255,255,255,0.5) 0%, transparent 100%),
-      radial-gradient(1px 1px at 90% 75%, rgba(255,255,255,0.3) 0%, transparent 100%),
-      radial-gradient(1.5px 1.5px at 45% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
-      radial-gradient(1px 1px at 15% 55%, rgba(255,255,255,0.6) 0%, transparent 100%);
-    animation: twinkle 6s ease-in-out infinite alternate;
-  }
-
-  @keyframes twinkle {
-    0% { opacity: 0.6; }
-    100% { opacity: 1; }
-  }
-
-  .container {
-    position: relative; z-index: 1;
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 3rem 2rem;
-  }
-
-  header {
-    text-align: center;
-    margin-bottom: 4rem;
-    animation: fadeDown 1s ease both;
-  }
-
-  @keyframes fadeDown {
-    from { opacity: 0; transform: translateY(-30px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .header-label {
-    font-family: 'Orbitron', monospace;
-    font-size: 11px;
-    letter-spacing: 0.4em;
-    color: var(--accent1);
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-    opacity: 0.8;
-  }
-
-  h1 {
-    font-family: 'Orbitron', monospace;
-    font-size: clamp(2rem, 5vw, 4rem);
-    font-weight: 900;
-    background: linear-gradient(135deg, #fff 0%, var(--accent1) 50%, var(--accent2) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    line-height: 1.1;
-    margin-bottom: 0.5rem;
-  }
-
-  .header-sub {
-    font-size: 15px;
-    color: var(--muted);
-    letter-spacing: 0.05em;
-  }
-
-  /* UTC bar */
-  .utc-bar {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 3rem;
-    animation: fadeDown 1s 0.2s ease both;
-    opacity: 0;
-  }
-
-  .utc-pill {
-    background: var(--surface);
-    border: 0.5px solid var(--border);
-    border-radius: 50px;
-    padding: 8px 24px;
-    font-family: 'Orbitron', monospace;
-    font-size: 13px;
-    color: var(--accent1);
-    letter-spacing: 0.1em;
-  }
-
-  /* Grid */
-  .clocks-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 20px;
-  }
-
-  .clock-card {
-    background: var(--surface);
-    border: 0.5px solid var(--border);
-    border-radius: 20px;
-    padding: 2rem;
-    position: relative;
-    overflow: hidden;
-    cursor: default;
-    opacity: 0;
-    transform: translateY(40px);
-    animation: cardIn 0.7s ease forwards;
-    transition: transform 0.4s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .clock-card:hover {
-    transform: translateY(-6px) scale(1.01);
-    border-color: rgba(255,255,255,0.18);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px var(--card-glow, rgba(0,212,255,0.08));
-  }
-
-  .clock-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--card-line, var(--accent1)), transparent);
-    opacity: 0.6;
-  }
-
-  .clock-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse 80% 60% at 50% 0%, var(--card-glow2, rgba(0,212,255,0.04)) 0%, transparent 70%);
-    pointer-events: none;
-  }
-
-  @keyframes cardIn {
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 1.5rem;
-  }
-
-  .flag {
-    font-size: 32px;
-    line-height: 1;
-    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
-    animation: flagFloat 3s ease-in-out infinite;
-  }
-
-  @keyframes flagFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-3px); }
-  }
-
-  .card-info { flex: 1; }
-
-  .city-name {
-    font-family: 'Orbitron', monospace;
-    font-size: 16px;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: 0.05em;
-    margin-bottom: 2px;
-  }
-
-  .country-name {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .tz-badge {
-    font-family: 'Orbitron', monospace;
-    font-size: 10px;
-    padding: 4px 10px;
-    border-radius: 20px;
-    background: rgba(255,255,255,0.06);
-    border: 0.5px solid rgba(255,255,255,0.1);
-    color: var(--muted);
-    letter-spacing: 0.05em;
-  }
-
-  /* Analog clock */
-  .analog-wrap {
-    display: flex;
-    justify-content: center;
-    margin: 1.5rem 0;
-  }
-
-  .analog-clock {
-    width: 130px;
-    height: 130px;
-    position: relative;
-  }
-
-  .analog-clock svg {
-    width: 100%; height: 100%;
-    filter: drop-shadow(0 0 20px var(--card-glow, rgba(0,212,255,0.3)));
-  }
-
-  /* Digital time */
-  .digital-time {
-    text-align: center;
-    font-family: 'Orbitron', monospace;
-    font-size: 2.2rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    color: #fff;
-    margin-bottom: 4px;
-    text-shadow: 0 0 20px var(--card-glow, rgba(0,212,255,0.4));
-  }
-
-  .digital-seconds {
-    color: var(--card-accent, var(--accent1));
-    font-size: 1.4rem;
-  }
-
-  .ampm {
-    font-size: 1rem;
-    color: var(--muted);
-    margin-left: 6px;
-  }
-
-  .date-line {
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    letter-spacing: 0.06em;
-    margin-bottom: 1rem;
-  }
-
-  /* Progress bar (seconds) */
-  .second-bar-wrap {
-    background: rgba(255,255,255,0.06);
-    border-radius: 10px;
-    height: 3px;
-    overflow: hidden;
-  }
-
-  .second-bar {
-    height: 100%;
-    border-radius: 10px;
-    background: linear-gradient(90deg, var(--card-accent, var(--accent1)), var(--card-accent2, var(--accent2)));
-    transition: width 0.5s linear;
-    box-shadow: 0 0 8px var(--card-accent, var(--accent1));
-  }
-
-  .tod-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    border-radius: 30px;
-    padding: 5px 14px;
-    font-family: 'Orbitron', monospace;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin: 12px auto 0;
-    width: fit-content;
-    position: relative;
-    left: 50%;
-    transform: translateX(-50%);
-    transition: background 0.6s ease, color 0.6s ease, border-color 0.6s ease;
-  }
-  .tod-badge.dawn    { background: rgba(255,180,60,0.12);  border: 0.5px solid rgba(255,180,60,0.35);  color: #ffb43c; }
-  .tod-badge.morning { background: rgba(255,220,80,0.12);  border: 0.5px solid rgba(255,220,80,0.35);  color: #ffd84a; }
-  .tod-badge.noon    { background: rgba(255,255,180,0.12); border: 0.5px solid rgba(255,255,140,0.35); color: #ffff8a; }
-  .tod-badge.afternoon{background: rgba(255,160,60,0.12); border: 0.5px solid rgba(255,160,60,0.35);  color: #ffa03c; }
-  .tod-badge.evening { background: rgba(255,120,60,0.12);  border: 0.5px solid rgba(255,120,60,0.35);  color: #ff783c; }
-  .tod-badge.night   { background: rgba(100,120,255,0.12); border: 0.5px solid rgba(100,120,255,0.35); color: #8899ff; }
-  .tod-badge.midnight{ background: rgba(60,60,120,0.15);   border: 0.5px solid rgba(80,80,180,0.3);    color: #6666cc; }
-
-  .tod-icon { font-size: 16px; line-height: 1; }
-  .tod-label { font-size: 11px; }
-
-  footer {
-    text-align: center;
-    margin-top: 4rem;
-    font-size: 13px;
-    color: var(--muted);
-    letter-spacing: 0.05em;
-    animation: fadeDown 1s 1.2s ease both;
-    opacity: 0;
-  }
-
-  footer a {
-    color: var(--accent1);
-    text-decoration: none;
-    opacity: 0.7;
-  }
-
-  /* Responsive */
-  @media (max-width: 600px) {
-    .container { padding: 2rem 1rem; }
-    .clocks-grid { grid-template-columns: 1fr; }
-    .digital-time { font-size: 1.8rem; }
-  }
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#020408;--surface:rgba(255,255,255,0.03);--border:rgba(255,255,255,0.08);--accent:#00d4ff;--text:#e8edf5;--muted:rgba(232,237,245,0.45)}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+.bg-canvas{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(0,212,255,0.06) 0%,transparent 60%),radial-gradient(ellipse 60% 80% at 80% 90%,rgba(123,47,247,0.08) 0%,transparent 60%),#020408}
+.stars{position:fixed;inset:0;z-index:0;background-image:radial-gradient(1px 1px at 10% 15%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 30% 40%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 55% 70%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 75% 25%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 88% 55%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(1px 1px at 20% 80%,rgba(255,255,255,.4) 0%,transparent 100%);animation:twinkle 6s ease-in-out infinite alternate}
+@keyframes twinkle{0%{opacity:.6}100%{opacity:1}}
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:2.5rem 1.5rem}
+header{text-align:center;margin-bottom:2.5rem;animation:fadeDown .8s ease both}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.header-label{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:.4em;color:var(--accent);margin-bottom:.6rem;opacity:.8}
+h1{font-family:'Orbitron',monospace;font-size:clamp(1.8rem,4vw,3.5rem);font-weight:900;background:linear-gradient(135deg,#fff 0%,#00d4ff 50%,#7b2ff7 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.3rem}
+.header-sub{font-size:14px;color:var(--muted)}
+.search-section{margin-bottom:2rem;animation:fadeDown .8s .15s ease both;opacity:0}
+.search-wrap{position:relative;max-width:600px;margin:0 auto}
+.search-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:50px;padding:14px 24px 14px 50px;font-family:'Rajdhani',sans-serif;font-size:16px;color:var(--text);outline:none;transition:border-color .3s,box-shadow .3s;letter-spacing:.03em}
+.search-input::placeholder{color:var(--muted)}
+.search-input:focus{border-color:rgba(0,212,255,.5);box-shadow:0 0 0 3px rgba(0,212,255,.08)}
+.search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none}
+.dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#0d1117;border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;z-index:100;max-height:280px;overflow-y:auto;display:none;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.dropdown.open{display:block}
+.dropdown::-webkit-scrollbar{width:4px}
+.dropdown::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px}
+.drop-item{display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;transition:background .15s;font-size:15px;border-bottom:1px solid rgba(255,255,255,.05)}
+.drop-item:last-child{border-bottom:none}
+.drop-item:hover{background:rgba(0,212,255,.08)}
+.drop-flag{font-size:22px}
+.drop-city{font-weight:600;color:var(--text)}
+.drop-country{font-size:12px;color:var(--muted);margin-left:auto}
+.stats-bar{display:flex;justify-content:center;gap:16px;margin-bottom:2rem;flex-wrap:wrap;animation:fadeDown .8s .25s ease both;opacity:0}
+.stat-pill{background:var(--surface);border:.5px solid var(--border);border-radius:50px;padding:6px 18px;font-family:'Orbitron',monospace;font-size:11px;color:var(--muted);letter-spacing:.05em}
+.stat-pill span{color:var(--accent);font-size:13px}
+.clocks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.clock-card{background:var(--surface);border:.5px solid var(--border);border-radius:20px;padding:1.5rem;position:relative;overflow:hidden;animation:cardIn .5s ease both;transition:transform .3s,box-shadow .3s,border-color .3s}
+.clock-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.15);box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 30px var(--cg,rgba(0,212,255,.06))}
+.clock-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cl,#00d4ff),transparent);opacity:.5}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.card-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:1rem}
+.flag{font-size:28px;line-height:1;flex-shrink:0}
+.card-info{flex:1;min-width:0}
+.city-name{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:#fff;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.country-name{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.card-actions{display:flex;gap:6px;flex-shrink:0}
+.action-btn{background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.1);border-radius:8px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;transition:background .2s,border-color .2s;flex-shrink:0;user-select:none}
+.action-btn:hover{background:rgba(255,255,255,.1)}
+.pin-btn.pinned{background:rgba(0,212,255,.15);border-color:rgba(0,212,255,.4)}
+.del-btn:hover{background:rgba(255,80,80,.15);border-color:rgba(255,80,80,.4)}
+.analog-wrap{display:flex;justify-content:center;margin:.8rem 0}
+.analog-clock{width:110px;height:110px}
+.analog-clock svg{width:100%;height:100%;filter:drop-shadow(0 0 15px var(--cg,rgba(0,212,255,.25)))}
+.digital-time{text-align:center;font-family:'Orbitron',monospace;font-size:1.85rem;font-weight:700;letter-spacing:.04em;color:#fff;margin-bottom:3px;text-shadow:0 0 15px var(--cg,rgba(0,212,255,.3))}
+.digital-seconds{color:var(--ca,#00d4ff);font-size:1.15rem}
+.ampm{font-size:.8rem;color:var(--muted);margin-left:5px}
+.date-line{text-align:center;font-size:12px;color:var(--muted);letter-spacing:.05em;margin-bottom:.7rem}
+.tod-badge{display:flex;align-items:center;gap:6px;border-radius:30px;padding:4px 12px;font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:0 auto .8rem;width:fit-content;transition:all .5s ease}
+.tod-badge.dawn{background:rgba(255,180,60,.12);border:.5px solid rgba(255,180,60,.35);color:#ffb43c}
+.tod-badge.morning{background:rgba(255,220,80,.12);border:.5px solid rgba(255,220,80,.35);color:#ffd84a}
+.tod-badge.noon{background:rgba(255,255,180,.12);border:.5px solid rgba(255,255,140,.35);color:#ffff8a}
+.tod-badge.afternoon{background:rgba(255,160,60,.12);border:.5px solid rgba(255,160,60,.35);color:#ffa03c}
+.tod-badge.evening{background:rgba(255,120,60,.12);border:.5px solid rgba(255,120,60,.35);color:#ff783c}
+.tod-badge.night{background:rgba(100,120,255,.12);border:.5px solid rgba(100,120,255,.35);color:#8899ff}
+.tod-badge.midnight{background:rgba(60,60,120,.15);border:.5px solid rgba(80,80,180,.3);color:#6666cc}
+.bar-wrap{background:rgba(255,255,255,.06);border-radius:10px;height:3px;overflow:hidden;margin-bottom:.6rem}
+.bar{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--ca,#00d4ff),var(--ca2,#7b2ff7));transition:width .5s linear;box-shadow:0 0 6px var(--ca,#00d4ff)}
+.expiry-line{text-align:center;font-size:10px;color:rgba(255,120,120,.6);letter-spacing:.04em;font-family:'Orbitron',monospace}
+.expiry-line.pinned-line{color:rgba(0,212,255,.5)}
+.empty{text-align:center;padding:4rem 2rem;color:var(--muted);grid-column:1/-1;font-family:'Orbitron',monospace;font-size:13px;letter-spacing:.1em;line-height:2.8}
+.empty-icon{font-size:48px;margin-bottom:1rem;display:block}
+footer{text-align:center;margin-top:3rem;font-size:13px;color:var(--muted);letter-spacing:.05em}
+footer a{color:var(--accent);text-decoration:none;opacity:.7}
+@media(max-width:600px){.container{padding:1.5rem 1rem}.clocks-grid{grid-template-columns:1fr}.digital-time{font-size:1.5rem}}
 </style>
 </head>
 <body>
-
 <div class="bg-canvas"></div>
 <div class="stars"></div>
-
 <div class="container">
   <header>
     <div class="header-label">Live World Time</div>
     <h1>WORLD CLOCKS</h1>
-    <p class="header-sub">Real-time across the globe</p>
+    <p class="header-sub">Search any city &nbsp;·&nbsp; 📌 Pin to keep &nbsp;·&nbsp; ⏳ Auto-removes in 24h</p>
   </header>
-
-  <div class="utc-bar">
-    <div class="utc-pill" id="utc-time">UTC — Loading...</div>
+  <div class="search-section">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="search" type="text" placeholder="Search any city… e.g. Tokyo, Berlin, Cairo, Lagos" autocomplete="off"/>
+      <div class="dropdown" id="dropdown"></div>
+    </div>
   </div>
-
+  <div class="stats-bar">
+    <div class="stat-pill">🌍 Total: <span id="stat-total">0</span></div>
+    <div class="stat-pill">📌 Pinned: <span id="stat-pinned">0</span></div>
+    <div class="stat-pill">⏳ Temp: <span id="stat-temp">0</span></div>
+  </div>
   <div class="clocks-grid" id="grid"></div>
-
-  <footer>
-    <p>Updates every second &nbsp;·&nbsp; All times are local &nbsp;·&nbsp; <a href="#">Made with ❤️</a></p>
-  </footer>
+  <footer><p>Updates every second &nbsp;·&nbsp; Saved in your browser &nbsp;·&nbsp; <a href="#">Made with ❤️</a></p></footer>
 </div>
-
 <script>
-const CITIES = [
-  {
-    city: "Hyderabad", country: "India", flag: "🇮🇳", tz: "Asia/Kolkata",
-    color: "#ff9a3c", color2: "#ff6b35",
-    glow: "rgba(255,154,60,0.2)", glow2: "rgba(255,107,53,0.05)",
-    delay: 0.1
-  },
-  {
-    city: "New York", country: "USA", flag: "🇺🇸", tz: "America/New_York",
-    color: "#00d4ff", color2: "#0099cc",
-    glow: "rgba(0,212,255,0.2)", glow2: "rgba(0,153,204,0.05)",
-    delay: 0.2
-  },
-  {
-    city: "London", country: "United Kingdom", flag: "🇬🇧", tz: "Europe/London",
-    color: "#7b2ff7", color2: "#a855f7",
-    glow: "rgba(123,47,247,0.2)", glow2: "rgba(168,85,247,0.05)",
-    delay: 0.3
-  },
-  {
-    city: "Paris", country: "France", flag: "🇫🇷", tz: "Europe/Paris",
-    color: "#ff6b9d", color2: "#e91e8c",
-    glow: "rgba(255,107,157,0.2)", glow2: "rgba(233,30,140,0.05)",
-    delay: 0.4
-  },
-  {
-    city: "Madrid", country: "Spain", flag: "🇪🇸", tz: "Europe/Madrid",
-    color: "#ff4444", color2: "#cc0000",
-    glow: "rgba(255,68,68,0.2)", glow2: "rgba(204,0,0,0.05)",
-    delay: 0.5
-  },
-  {
-    city: "Sydney", country: "Australia", flag: "🇦🇺", tz: "Australia/Sydney",
-    color: "#00e5a0", color2: "#00b37a",
-    glow: "rgba(0,229,160,0.2)", glow2: "rgba(0,179,122,0.05)",
-    delay: 0.6
-  },
+const DB=[
+  {city:"Hyderabad",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"Mumbai",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"Delhi",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"Bangalore",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"Chennai",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"Kolkata",country:"India",flag:"🇮🇳",tz:"Asia/Kolkata",color:"#ff9a3c",color2:"#ff6b35"},
+  {city:"New York",country:"USA",flag:"🇺🇸",tz:"America/New_York",color:"#00d4ff",color2:"#0099cc"},
+  {city:"Los Angeles",country:"USA",flag:"🇺🇸",tz:"America/Los_Angeles",color:"#00d4ff",color2:"#0099cc"},
+  {city:"Chicago",country:"USA",flag:"🇺🇸",tz:"America/Chicago",color:"#00d4ff",color2:"#0099cc"},
+  {city:"Houston",country:"USA",flag:"🇺🇸",tz:"America/Chicago",color:"#00d4ff",color2:"#0099cc"},
+  {city:"San Francisco",country:"USA",flag:"🇺🇸",tz:"America/Los_Angeles",color:"#00d4ff",color2:"#0099cc"},
+  {city:"Washington DC",country:"USA",flag:"🇺🇸",tz:"America/New_York",color:"#00d4ff",color2:"#0099cc"},
+  {city:"Miami",country:"USA",flag:"🇺🇸",tz:"America/New_York",color:"#00d4ff",color2:"#0099cc"},
+  {city:"London",country:"UK",flag:"🇬🇧",tz:"Europe/London",color:"#7b2ff7",color2:"#a855f7"},
+  {city:"Manchester",country:"UK",flag:"🇬🇧",tz:"Europe/London",color:"#7b2ff7",color2:"#a855f7"},
+  {city:"Paris",country:"France",flag:"🇫🇷",tz:"Europe/Paris",color:"#ff6b9d",color2:"#e91e8c"},
+  {city:"Lyon",country:"France",flag:"🇫🇷",tz:"Europe/Paris",color:"#ff6b9d",color2:"#e91e8c"},
+  {city:"Madrid",country:"Spain",flag:"🇪🇸",tz:"Europe/Madrid",color:"#ff4444",color2:"#cc0000"},
+  {city:"Barcelona",country:"Spain",flag:"🇪🇸",tz:"Europe/Madrid",color:"#ff4444",color2:"#cc0000"},
+  {city:"Sydney",country:"Australia",flag:"🇦🇺",tz:"Australia/Sydney",color:"#00e5a0",color2:"#00b37a"},
+  {city:"Melbourne",country:"Australia",flag:"🇦🇺",tz:"Australia/Melbourne",color:"#00e5a0",color2:"#00b37a"},
+  {city:"Brisbane",country:"Australia",flag:"🇦🇺",tz:"Australia/Brisbane",color:"#00e5a0",color2:"#00b37a"},
+  {city:"Perth",country:"Australia",flag:"🇦🇺",tz:"Australia/Perth",color:"#00e5a0",color2:"#00b37a"},
+  {city:"Tokyo",country:"Japan",flag:"🇯🇵",tz:"Asia/Tokyo",color:"#ff85a1",color2:"#ff4081"},
+  {city:"Osaka",country:"Japan",flag:"🇯🇵",tz:"Asia/Tokyo",color:"#ff85a1",color2:"#ff4081"},
+  {city:"Berlin",country:"Germany",flag:"🇩🇪",tz:"Europe/Berlin",color:"#ffd700",color2:"#ffaa00"},
+  {city:"Munich",country:"Germany",flag:"🇩🇪",tz:"Europe/Berlin",color:"#ffd700",color2:"#ffaa00"},
+  {city:"Dubai",country:"UAE",flag:"🇦🇪",tz:"Asia/Dubai",color:"#ffd700",color2:"#ffaa00"},
+  {city:"Abu Dhabi",country:"UAE",flag:"🇦🇪",tz:"Asia/Dubai",color:"#ffd700",color2:"#ffaa00"},
+  {city:"Singapore",country:"Singapore",flag:"🇸🇬",tz:"Asia/Singapore",color:"#ff6b6b",color2:"#ee4444"},
+  {city:"Hong Kong",country:"China",flag:"🇭🇰",tz:"Asia/Hong_Kong",color:"#ff6b6b",color2:"#ee4444"},
+  {city:"Beijing",country:"China",flag:"🇨🇳",tz:"Asia/Shanghai",color:"#ff4444",color2:"#cc0000"},
+  {city:"Shanghai",country:"China",flag:"🇨🇳",tz:"Asia/Shanghai",color:"#ff4444",color2:"#cc0000"},
+  {city:"Seoul",country:"South Korea",flag:"🇰🇷",tz:"Asia/Seoul",color:"#00bbff",color2:"#0088cc"},
+  {city:"Istanbul",country:"Turkey",flag:"🇹🇷",tz:"Europe/Istanbul",color:"#ff7744",color2:"#ee5522"},
+  {city:"Moscow",country:"Russia",flag:"🇷🇺",tz:"Europe/Moscow",color:"#cc4444",color2:"#aa2222"},
+  {city:"Cairo",country:"Egypt",flag:"🇪🇬",tz:"Africa/Cairo",color:"#ffcc44",color2:"#ffaa00"},
+  {city:"Lagos",country:"Nigeria",flag:"🇳🇬",tz:"Africa/Lagos",color:"#44cc44",color2:"#229922"},
+  {city:"Nairobi",country:"Kenya",flag:"🇰🇪",tz:"Africa/Nairobi",color:"#44cc88",color2:"#22aa66"},
+  {city:"Johannesburg",country:"South Africa",flag:"🇿🇦",tz:"Africa/Johannesburg",color:"#44aaff",color2:"#2288cc"},
+  {city:"Cape Town",country:"South Africa",flag:"🇿🇦",tz:"Africa/Johannesburg",color:"#44aaff",color2:"#2288cc"},
+  {city:"São Paulo",country:"Brazil",flag:"🇧🇷",tz:"America/Sao_Paulo",color:"#44cc44",color2:"#229900"},
+  {city:"Rio de Janeiro",country:"Brazil",flag:"🇧🇷",tz:"America/Sao_Paulo",color:"#44cc44",color2:"#229900"},
+  {city:"Mexico City",country:"Mexico",flag:"🇲🇽",tz:"America/Mexico_City",color:"#ff8844",color2:"#ee6622"},
+  {city:"Toronto",country:"Canada",flag:"🇨🇦",tz:"America/Toronto",color:"#ff4444",color2:"#cc2222"},
+  {city:"Vancouver",country:"Canada",flag:"🇨🇦",tz:"America/Vancouver",color:"#ff4444",color2:"#cc2222"},
+  {city:"Rome",country:"Italy",flag:"🇮🇹",tz:"Europe/Rome",color:"#44aaff",color2:"#2277cc"},
+  {city:"Milan",country:"Italy",flag:"🇮🇹",tz:"Europe/Rome",color:"#44aaff",color2:"#2277cc"},
+  {city:"Amsterdam",country:"Netherlands",flag:"🇳🇱",tz:"Europe/Amsterdam",color:"#ff8800",color2:"#cc6600"},
+  {city:"Brussels",country:"Belgium",flag:"🇧🇪",tz:"Europe/Brussels",color:"#ffcc00",color2:"#cc9900"},
+  {city:"Vienna",country:"Austria",flag:"🇦🇹",tz:"Europe/Vienna",color:"#cc4444",color2:"#aa2222"},
+  {city:"Zurich",country:"Switzerland",flag:"🇨🇭",tz:"Europe/Zurich",color:"#cc4444",color2:"#aa2222"},
+  {city:"Stockholm",country:"Sweden",flag:"🇸🇪",tz:"Europe/Stockholm",color:"#006699",color2:"#004477"},
+  {city:"Oslo",country:"Norway",flag:"🇳🇴",tz:"Europe/Oslo",color:"#003399",color2:"#002266"},
+  {city:"Copenhagen",country:"Denmark",flag:"🇩🇰",tz:"Europe/Copenhagen",color:"#cc2222",color2:"#aa0000"},
+  {city:"Helsinki",country:"Finland",flag:"🇫🇮",tz:"Europe/Helsinki",color:"#003399",color2:"#002266"},
+  {city:"Warsaw",country:"Poland",flag:"🇵🇱",tz:"Europe/Warsaw",color:"#cc2244",color2:"#aa0022"},
+  {city:"Prague",country:"Czech Republic",flag:"🇨🇿",tz:"Europe/Prague",color:"#0044cc",color2:"#002299"},
+  {city:"Athens",country:"Greece",flag:"🇬🇷",tz:"Europe/Athens",color:"#0066cc",color2:"#004499"},
+  {city:"Lisbon",country:"Portugal",flag:"🇵🇹",tz:"Europe/Lisbon",color:"#006644",color2:"#004422"},
+  {city:"Dublin",country:"Ireland",flag:"🇮🇪",tz:"Europe/Dublin",color:"#009944",color2:"#006622"},
+  {city:"Karachi",country:"Pakistan",flag:"🇵🇰",tz:"Asia/Karachi",color:"#009944",color2:"#006622"},
+  {city:"Lahore",country:"Pakistan",flag:"🇵🇰",tz:"Asia/Karachi",color:"#009944",color2:"#006622"},
+  {city:"Dhaka",country:"Bangladesh",flag:"🇧🇩",tz:"Asia/Dhaka",color:"#cc2244",color2:"#009944"},
+  {city:"Colombo",country:"Sri Lanka",flag:"🇱🇰",tz:"Asia/Colombo",color:"#cc2244",color2:"#aa0022"},
+  {city:"Kathmandu",country:"Nepal",flag:"🇳🇵",tz:"Asia/Kathmandu",color:"#cc2244",color2:"#aa0022"},
+  {city:"Bangkok",country:"Thailand",flag:"🇹🇭",tz:"Asia/Bangkok",color:"#3399ff",color2:"#1177cc"},
+  {city:"Kuala Lumpur",country:"Malaysia",flag:"🇲🇾",tz:"Asia/Kuala_Lumpur",color:"#cc2244",color2:"#003399"},
+  {city:"Jakarta",country:"Indonesia",flag:"🇮🇩",tz:"Asia/Jakarta",color:"#cc2244",color2:"#aa0022"},
+  {city:"Manila",country:"Philippines",flag:"🇵🇭",tz:"Asia/Manila",color:"#003399",color2:"#cc2244"},
+  {city:"Taipei",country:"Taiwan",flag:"🇹🇼",tz:"Asia/Taipei",color:"#003399",color2:"#cc2244"},
+  {city:"Riyadh",country:"Saudi Arabia",flag:"🇸🇦",tz:"Asia/Riyadh",color:"#009944",color2:"#006622"},
+  {city:"Tehran",country:"Iran",flag:"🇮🇷",tz:"Asia/Tehran",color:"#009944",color2:"#cc2244"},
+  {city:"Baghdad",country:"Iraq",flag:"🇮🇶",tz:"Asia/Baghdad",color:"#cc2244",color2:"#009944"},
+  {city:"Beirut",country:"Lebanon",flag:"🇱🇧",tz:"Asia/Beirut",color:"#cc2244",color2:"#009944"},
+  {city:"Tel Aviv",country:"Israel",flag:"🇮🇱",tz:"Asia/Jerusalem",color:"#003399",color2:"#cc2244"},
+  {city:"Accra",country:"Ghana",flag:"🇬🇭",tz:"Africa/Accra",color:"#cc2244",color2:"#009944"},
+  {city:"Casablanca",country:"Morocco",flag:"🇲🇦",tz:"Africa/Casablanca",color:"#cc2244",color2:"#009944"},
+  {city:"Addis Ababa",country:"Ethiopia",flag:"🇪🇹",tz:"Africa/Addis_Ababa",color:"#009944",color2:"#cc2244"},
+  {city:"Auckland",country:"New Zealand",flag:"🇳🇿",tz:"Pacific/Auckland",color:"#003399",color2:"#cc2244"},
+  {city:"Honolulu",country:"USA Hawaii",flag:"🇺🇸",tz:"Pacific/Honolulu",color:"#00aaff",color2:"#0077cc"},
+  {city:"Buenos Aires",country:"Argentina",flag:"🇦🇷",tz:"America/Argentina/Buenos_Aires",color:"#44aaff",color2:"#2277cc"},
+  {city:"Santiago",country:"Chile",flag:"🇨🇱",tz:"America/Santiago",color:"#cc2244",color2:"#003399"},
+  {city:"Bogotá",country:"Colombia",flag:"🇨🇴",tz:"America/Bogota",color:"#ffcc00",color2:"#cc2244"},
+  {city:"Lima",country:"Peru",flag:"🇵🇪",tz:"America/Lima",color:"#cc2244",color2:"#009944"},
+  {city:"Reykjavik",country:"Iceland",flag:"🇮🇸",tz:"Atlantic/Reykjavik",color:"#003399",color2:"#cc2244"},
+  {city:"Tashkent",country:"Uzbekistan",flag:"🇺🇿",tz:"Asia/Tashkent",color:"#009944",color2:"#003399"},
+  {city:"Almaty",country:"Kazakhstan",flag:"🇰🇿",tz:"Asia/Almaty",color:"#003399",color2:"#cc9900"},
+  {city:"Kabul",country:"Afghanistan",flag:"🇦🇫",tz:"Asia/Kabul",color:"#009944",color2:"#cc2244"},
+  {city:"Colombo",country:"Sri Lanka",flag:"🇱🇰",tz:"Asia/Colombo",color:"#cc2244",color2:"#aa0022"},
+  {city:"Havana",country:"Cuba",flag:"🇨🇺",tz:"America/Havana",color:"#003399",color2:"#cc2244"},
 ];
 
-// Build cards
-const grid = document.getElementById('grid');
+const KEY='wc_v3';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}}
+function save(a){localStorage.setItem(KEY,JSON.stringify(a))}
+function purge(a){const n=Date.now();return a.filter(c=>c.pinned||(n-c.addedAt)<86400000)}
 
-CITIES.forEach((c, i) => {
-  const card = document.createElement('div');
-  card.className = 'clock-card';
-  card.style.setProperty('--card-accent', c.color);
-  card.style.setProperty('--card-accent2', c.color2);
-  card.style.setProperty('--card-glow', c.glow);
-  card.style.setProperty('--card-glow2', c.glow2);
-  card.style.setProperty('--card-line', c.color);
-  card.style.animationDelay = c.delay + 's';
+let clocks=purge(load());save(clocks);
 
-  const tzLabel = new Intl.DateTimeFormat('en', {timeZoneName:'short',timeZone:c.tz})
-    .formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value || '';
+const searchEl=document.getElementById('search');
+const dd=document.getElementById('dropdown');
 
-  card.innerHTML = `
-    <div class="card-header">
-      <div class="flag" style="animation-delay:${i*0.4}s">${c.flag}</div>
-      <div class="card-info">
-        <div class="city-name">${c.city}</div>
-        <div class="country-name">${c.country}</div>
-      </div>
-      <div class="tz-badge" id="tz-${i}">${tzLabel}</div>
-    </div>
-
-    <div class="analog-wrap">
-      <div class="analog-clock">
-        <svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg" id="svg-${i}">
-          <!-- Outer ring -->
-          <circle cx="65" cy="65" r="62" fill="none" stroke="${c.color}" stroke-width="0.5" opacity="0.3"/>
-          <circle cx="65" cy="65" r="58" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
-
-          <!-- Tick marks -->
-          ${Array.from({length:60},(_,t)=>{
-            const a=(t*6-90)*Math.PI/180;
-            const isMajor=t%5===0;
-            const r1=isMajor?50:53, r2=56;
-            const x1=65+r1*Math.cos(a), y1=65+r1*Math.sin(a);
-            const x2=65+r2*Math.cos(a), y2=65+r2*Math.sin(a);
-            return `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"
-              stroke="${isMajor?c.color:'rgba(255,255,255,0.15)'}" stroke-width="${isMajor?1.5:0.7}" stroke-linecap="round"/>`;
-          }).join('')}
-
-          <!-- Hour numbers -->
-          ${[12,3,6,9].map(n=>{
-            const a=(n*30-90)*Math.PI/180;
-            const x=65+42*Math.cos(a), y=65+42*Math.sin(a);
-            return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle"
-              font-family="Orbitron,monospace" font-size="8" fill="${c.color}" opacity="0.8">${n}</text>`;
-          }).join('')}
-
-          <!-- Hands -->
-          <line id="h-hand-${i}" x1="65" y1="65" x2="65" y2="30"
-            stroke="white" stroke-width="3" stroke-linecap="round"
-            style="transform-origin:65px 65px"/>
-          <line id="m-hand-${i}" x1="65" y1="65" x2="65" y2="22"
-            stroke="white" stroke-width="2" stroke-linecap="round"
-            style="transform-origin:65px 65px"/>
-          <line id="s-hand-${i}" x1="65" y1="72" x2="65" y2="14"
-            stroke="${c.color}" stroke-width="1.2" stroke-linecap="round"
-            style="transform-origin:65px 65px;filter:drop-shadow(0 0 4px ${c.color})"/>
-
-          <!-- Center dot -->
-          <circle cx="65" cy="65" r="4" fill="${c.color}"/>
-          <circle cx="65" cy="65" r="2" fill="white"/>
-
-          <!-- Glow ring animation -->
-          <circle cx="65" cy="65" r="60" fill="none" stroke="${c.color}" stroke-width="1" opacity="0.1">
-            <animate attributeName="opacity" values="0.05;0.2;0.05" dur="3s" repeatCount="indefinite"/>
-            <animate attributeName="r" values="58;62;58" dur="3s" repeatCount="indefinite"/>
-          </circle>
-        </svg>
-      </div>
-    </div>
-
-    <div class="digital-time" id="dig-${i}">
-      <span id="hm-${i}">00:00</span><span class="digital-seconds" id="sec-${i}">:00</span><span class="ampm" id="ap-${i}"></span>
-    </div>
-    <div class="date-line" id="date-${i}">—</div>
-    <div class="second-bar-wrap">
-      <div class="second-bar" id="bar-${i}" style="width:0%"></div>
-    </div>
-    <div class="tod-badge night" id="tod-${i}">
-      <span class="tod-icon" id="tod-icon-${i}">🌙</span>
-      <span class="tod-label" id="tod-label-${i}">Night</span>
-    </div>
-  `;
-
-  grid.appendChild(card);
+searchEl.addEventListener('input',()=>{
+  const q=searchEl.value.trim().toLowerCase();
+  if(!q){dd.classList.remove('open');return}
+  const res=DB.filter(c=>c.city.toLowerCase().includes(q)||c.country.toLowerCase().includes(q)).slice(0,10);
+  if(!res.length){dd.classList.remove('open');return}
+  dd.innerHTML=res.map(r=>`<div class="drop-item" onclick="addCity('${r.city}','${r.tz}')">
+    <span class="drop-flag">${r.flag}</span>
+    <span class="drop-city">${r.city}</span>
+    <span class="drop-country">${r.country}</span>
+  </div>`).join('');
+  dd.classList.add('open');
 });
+document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))dd.classList.remove('open')});
 
-function updateClocks() {
-  const now = new Date();
+function addCity(city,tz){
+  const c=DB.find(x=>x.city===city&&x.tz===tz);
+  if(!c)return;
+  if(clocks.find(x=>x.city===c.city&&x.tz===c.tz)){dd.classList.remove('open');searchEl.value='';return}
+  clocks.push({...c,pinned:false,addedAt:Date.now(),id:Date.now()+Math.random()});
+  save(clocks);renderGrid();searchEl.value='';dd.classList.remove('open');
+}
 
-  // UTC bar
-  const utcStr = now.toUTCString().replace('GMT','UTC').split(' ').slice(0,5).join(' ');
-  document.getElementById('utc-time').textContent = 'UTC  ' + now.toISOString().slice(11,19);
+function togglePin(id){
+  const c=clocks.find(x=>x.id===id);
+  if(c){c.pinned=!c.pinned;save(clocks);renderGrid()}
+}
+function delCard(id){
+  clocks=clocks.filter(x=>x.id!==id);save(clocks);renderGrid();
+}
 
-  CITIES.forEach((c, i) => {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: c.tz,
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-      hour12: true, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
-    }).formatToParts(now);
+function hexRgba(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgba(${r},${g},${b},${a})`}
+function fmtRem(ms){if(ms<=0)return'0m';const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return h>0?`${h}h ${m}m`:`${m}m`}
 
-    const get = t => parts.find(p=>p.type===t)?.value||'';
+function renderGrid(){
+  const grid=document.getElementById('grid');
+  if(!clocks.length){
+    grid.innerHTML=`<div class="empty"><span class="empty-icon">🌍</span>Search a city above to add clocks<br>📌 Pin to keep forever &nbsp;·&nbsp; ⏳ Unpinned clocks auto-delete in 24h</div>`;
+    updateStats();return;
+  }
+  grid.innerHTML=clocks.map((c,i)=>{
+    const tzLbl=new Intl.DateTimeFormat('en',{timeZoneName:'short',timeZone:c.tz}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||'';
+    const rem=c.pinned?null:Math.max(0,(c.addedAt+86400000)-Date.now());
+    const expTxt=c.pinned?'📌 Pinned — kept forever':`⏳ Removes in ${fmtRem(rem)}`;
+    const expCls=c.pinned?'pinned-line':'';
+    const ticks=Array.from({length:60},(_,t)=>{
+      const a=(t*6-90)*Math.PI/180,isMaj=t%5===0,r1=isMaj?50:53,r2=56;
+      const x1=(65+r1*Math.cos(a)).toFixed(1),y1=(65+r1*Math.sin(a)).toFixed(1),x2=(65+r2*Math.cos(a)).toFixed(1),y2=(65+r2*Math.sin(a)).toFixed(1);
+      return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMaj?c.color:'rgba(255,255,255,0.12)'}" stroke-width="${isMaj?1.5:.7}" stroke-linecap="round"/>`;
+    }).join('');
+    const nums=[12,3,6,9].map(n=>{const a=(n*30-90)*Math.PI/180,x=(65+42*Math.cos(a)).toFixed(1),y=(65+42*Math.sin(a)+4).toFixed(1);return`<text x="${x}" y="${y}" text-anchor="middle" font-family="Orbitron,monospace" font-size="8" fill="${c.color}" opacity=".8">${n}</text>`;}).join('');
+    return`<div class="clock-card" id="card-${c.id}" style="--ca:${c.color};--ca2:${c.color2};--cg:${hexRgba(c.color,.15)};--cl:${c.color};animation-delay:${i*.05}s">
+      <div class="card-top">
+        <div class="flag">${c.flag}</div>
+        <div class="card-info">
+          <div class="city-name">${c.city}</div>
+          <div class="country-name">${c.country} · ${tzLbl}</div>
+        </div>
+        <div class="card-actions">
+          <div class="action-btn pin-btn ${c.pinned?'pinned':''}" title="${c.pinned?'Unpin':'Pin to keep'}" onclick="togglePin(${c.id})">${c.pinned?'📌':'📍'}</div>
+          <div class="action-btn del-btn" title="Remove" onclick="delCard(${c.id})">✕</div>
+        </div>
+      </div>
+      <div class="analog-wrap"><div class="analog-clock"><svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="65" cy="65" r="62" fill="none" stroke="${c.color}" stroke-width=".5" opacity=".2"/>
+        <circle cx="65" cy="65" r="58" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.05)" stroke-width=".5"/>
+        ${ticks}${nums}
+        <line id="hh-${c.id}" x1="65" y1="65" x2="65" y2="32" stroke="white" stroke-width="3" stroke-linecap="round" style="transform-origin:65px 65px"/>
+        <line id="mh-${c.id}" x1="65" y1="65" x2="65" y2="20" stroke="white" stroke-width="2" stroke-linecap="round" style="transform-origin:65px 65px"/>
+        <line id="sh-${c.id}" x1="65" y1="72" x2="65" y2="14" stroke="${c.color}" stroke-width="1.2" stroke-linecap="round" style="transform-origin:65px 65px;filter:drop-shadow(0 0 4px ${c.color})"/>
+        <circle cx="65" cy="65" r="4" fill="${c.color}"/><circle cx="65" cy="65" r="2" fill="white"/>
+        <circle cx="65" cy="65" r="59" fill="none" stroke="${c.color}" stroke-width="1" opacity=".07">
+          <animate attributeName="opacity" values=".04;.18;.04" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="r" values="55;62;55" dur="3s" repeatCount="indefinite"/>
+        </circle>
+      </svg></div></div>
+      <div class="digital-time"><span id="hm-${c.id}">--:--</span><span class="digital-seconds" id="sc-${c.id}">:--</span><span class="ampm" id="ap-${c.id}"></span></div>
+      <div class="date-line" id="dt-${c.id}">—</div>
+      <div class="tod-badge night" id="tod-${c.id}"><span id="todi-${c.id}">🌙</span>&nbsp;<span id="todl-${c.id}">Night</span></div>
+      <div class="bar-wrap"><div class="bar" id="bar-${c.id}" style="width:0%"></div></div>
+      <div class="expiry-line ${expCls}" id="exp-${c.id}">${expTxt}</div>
+    </div>`;
+  }).join('');
+  updateStats();tick();
+}
 
-    const h12  = parseInt(get('hour'));
-    const min  = parseInt(get('minute'));
-    const sec  = parseInt(get('second'));
-    const ampm = get('dayPeriod');
-    const hm   = get('hour') + ':' + get('minute');
-    const ss   = ':' + get('second');
+function updateStats(){
+  document.getElementById('stat-total').textContent=clocks.length;
+  document.getElementById('stat-pinned').textContent=clocks.filter(c=>c.pinned).length;
+  document.getElementById('stat-temp').textContent=clocks.filter(c=>!c.pinned).length;
+}
 
-    document.getElementById('hm-'+i).textContent = hm;
-    document.getElementById('sec-'+i).textContent = ss;
-    document.getElementById('ap-'+i).textContent = ampm;
-    document.getElementById('date-'+i).textContent =
-      get('weekday') + ', ' + get('month') + ' ' + get('day') + ' ' + get('year');
-
-    // Second progress bar
-    document.getElementById('bar-'+i).style.width = (sec/60*100).toFixed(1) + '%';
-
-    // Time of day badge
-    const h24 = parseInt(new Intl.DateTimeFormat('en-US',{timeZone:c.tz,hour:'2-digit',hour12:false}).format(now));
-    let todClass, todIcon, todText;
-    if      (h24 >= 4  && h24 < 6 ) { todClass='dawn';     todIcon='🌅'; todText='Dawn';      }
-    else if (h24 >= 6  && h24 < 12) { todClass='morning';  todIcon='☀️'; todText='Morning';   }
-    else if (h24 >= 12 && h24 < 13) { todClass='noon';     todIcon='🌤️'; todText='Noon';      }
-    else if (h24 >= 13 && h24 < 17) { todClass='afternoon';todIcon='🌞'; todText='Afternoon'; }
-    else if (h24 >= 17 && h24 < 20) { todClass='evening';  todIcon='🌆'; todText='Evening';   }
-    else if (h24 >= 20 && h24 < 23) { todClass='night';    todIcon='🌙'; todText='Night';     }
-    else                             { todClass='midnight'; todIcon='🌃'; todText='Midnight';  }
-
-    const todEl = document.getElementById('tod-'+i);
-    if (todEl) {
-      todEl.className = 'tod-badge ' + todClass;
-      document.getElementById('tod-icon-'+i).textContent = todIcon;
-      document.getElementById('tod-label-'+i).textContent = todText;
-    }
-
-    // Analog hands
-    const hDeg = ((h12 % 12) + min/60 + sec/3600) * 30;
-    const mDeg = (min + sec/60) * 6;
-    const sDeg = sec * 6;
-
-    const setRot = (id, deg) => {
-      const el = document.getElementById(id);
-      if (el) el.style.transform = `rotate(${deg}deg)`;
-    };
-
-    setRot('h-hand-'+i, hDeg);
-    setRot('m-hand-'+i, mDeg);
-    setRot('s-hand-'+i, sDeg);
-
-    // Update TZ badge
-    const tzEl = document.getElementById('tz-'+i);
-    if (tzEl) {
-      const tzLabel = new Intl.DateTimeFormat('en', {timeZoneName:'short',timeZone:c.tz})
-        .formatToParts(now).find(p=>p.type==='timeZoneName')?.value || '';
-      tzEl.textContent = tzLabel;
-    }
+function tick(){
+  const now=new Date();
+  clocks.forEach(c=>{
+    const pts=new Intl.DateTimeFormat('en-US',{timeZone:c.tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,weekday:'short',month:'short',day:'numeric',year:'numeric'}).formatToParts(now);
+    const g=t=>pts.find(p=>p.type===t)?.value||'';
+    const sec=parseInt(g('second')),min=parseInt(g('minute')),h12=parseInt(g('hour'));
+    const st=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+    st('hm-'+c.id,g('hour')+':'+g('minute'));
+    st('sc-'+c.id,':'+g('second'));
+    st('ap-'+c.id,g('dayPeriod'));
+    st('dt-'+c.id,g('weekday')+', '+g('month')+' '+g('day')+' '+g('year'));
+    const be=document.getElementById('bar-'+c.id);if(be)be.style.width=(sec/60*100).toFixed(1)+'%';
+    const hDeg=((h12%12)+min/60+sec/3600)*30,mDeg=(min+sec/60)*6,sDeg=sec*6;
+    const sr=(id,d)=>{const e=document.getElementById(id);if(e)e.style.transform=`rotate(${d}deg)`};
+    sr('hh-'+c.id,hDeg);sr('mh-'+c.id,mDeg);sr('sh-'+c.id,sDeg);
+    const h24=parseInt(new Intl.DateTimeFormat('en-US',{timeZone:c.tz,hour:'2-digit',hour12:false}).format(now));
+    let cls,icon,lbl;
+    if(h24>=4&&h24<6){cls='dawn';icon='🌅';lbl='Dawn'}
+    else if(h24>=6&&h24<12){cls='morning';icon='☀️';lbl='Morning'}
+    else if(h24>=12&&h24<13){cls='noon';icon='🌤️';lbl='Noon'}
+    else if(h24>=13&&h24<17){cls='afternoon';icon='🌞';lbl='Afternoon'}
+    else if(h24>=17&&h24<20){cls='evening';icon='🌆';lbl='Evening'}
+    else if(h24>=20&&h24<23){cls='night';icon='🌙';lbl='Night'}
+    else{cls='midnight';icon='🌃';lbl='Midnight'}
+    const te=document.getElementById('tod-'+c.id);if(te)te.className='tod-badge '+cls;
+    st('todi-'+c.id,icon);st('todl-'+c.id,lbl);
+    if(!c.pinned){const r=Math.max(0,(c.addedAt+86400000)-Date.now());st('exp-'+c.id,'⏳ Removes in '+fmtRem(r));}
   });
 }
 
-updateClocks();
-setInterval(updateClocks, 1000);
+setInterval(()=>{
+  const b=clocks.length;clocks=purge(clocks);
+  if(clocks.length!==b){save(clocks);renderGrid();}
+},60000);
+
+renderGrid();
+setInterval(tick,1000);
 </script>
 </body>
 </html>
